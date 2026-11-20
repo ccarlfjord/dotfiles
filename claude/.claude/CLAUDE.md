@@ -113,6 +113,8 @@ The receiving session removes its own worktree once the branch is merged, with `
 
 Commit when the task is done. Push is allowed by default on a branch the agent created for this work. Anything beyond that still needs my explicit word in this conversation ("push this", "open a PR"): pushing to a shared branch, force-pushing, opening or merging a PR. Silence and task context ("ship it") do not count, and CI being green is not permission. If I approved the change but not the publishing action, finish with a summary of the diff and stop.
 
+- Merging is always mine. Never run `gh pr merge` (nor `--auto`/`--admin`/enable auto-merge), and never ask a session, subagent, script or CI to merge on your behalf, not even at the end of a long green-CI run. Only a direct "merge it" from me in that conversation authorises it, and it is never implied by "land it", "ship it", "get it in" or a review approval. Stop at opened-and-green.
+
 - Branch names carry the Jira key when one is obvious: `dip-1234-short-slug`, lowercase key, hyphens, no slashes. Obvious means I named the ticket or the work came out of it. Never search Jira for a plausible match, and use no key when there isn't one.
 - One logical change per commit. Don't bundle unrelated edits, and don't commit files the task didn't touch.
 - Read `git status` first, then stage by path. Never `git add -A` or `git add .`: the tree may hold my work in progress.
