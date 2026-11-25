@@ -23,5 +23,6 @@ export function renderWidget(ctx: ExtensionContext | undefined): void {
 			lines.push(`  ${textLine}`);
 		}
 	}
-	ctx.ui.setWidget(WIDGET_KEY, lines);
+	// Bottom bar: below the editor, above the footer — the worker strip lives with the status chrome.
+	ctx.ui.setWidget(WIDGET_KEY, lines, { placement: "belowEditor" });
 }
