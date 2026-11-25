@@ -6,7 +6,7 @@ Repositories in the `voiapp` GitHub organization are private. Always use the `gh
 
 ## All external communication goes through the user
 
-Never act on the outside world directly. This includes GitHub comments, reviews, issue replies, Slack messages, and emails. Gather information and draft the content, then hand it to the user to send themselves. Read-only access (viewing PRs, issues, channels) is fine.
+Never act on the outside world directly. This includes GitHub comments, reviews, issue replies, Slack messages, and emails. Gather information and draft the content, then hand it to the user to send themselves. Read-only access (viewing PRs, issues, channels) is fine. Opening a PR in draft mode on the branch the session created for its own work is also fine: a draft PR is working state on that branch, not outreach to a person. Marking it ready, requesting review, or commenting on it goes through the user.
 
 **Jira comments are the exception.** Posting or updating a comment on an Atlassian issue directly is fine: it records work on an internal ticket rather than communicating outward, so no hand-off is needed. Everything else on a ticket stays with the user: transitions, assignments, field edits, and @-mentions that notify a person.
 
@@ -111,7 +111,7 @@ The receiving session removes its own worktree once the branch is merged, with `
 
 ## Git commits and pull requests
 
-Commit when the task is done. Push is allowed by default on a branch the agent created for this work. Anything beyond that still needs my explicit word in this conversation ("push this", "open a PR"): pushing to a shared branch, force-pushing, opening or merging a PR. Silence and task context ("ship it") do not count, and CI being green is not permission. If I approved the change but not the publishing action, finish with a summary of the diff and stop.
+Commit when the task is done. Push is allowed by default on a branch the agent created for this work, and so is opening a PR in draft mode on that branch (with a proper PR description, without requesting review or assigning people). Anything beyond that still needs my explicit word in this conversation ("push this", "open a PR", "mark it ready"): pushing to a shared branch, force-pushing, opening a PR directly as ready-for-review, marking a draft PR ready, or merging a PR. Silence and task context ("ship it") do not count, and CI being green is not permission. If I approved the change but not the publishing action, finish with a summary of the diff and stop.
 
 - Merging is always mine. Never run `gh pr merge` (nor `--auto`/`--admin`/enable auto-merge), and never ask a session, subagent, script or CI to merge on your behalf, not even at the end of a long green-CI run. Only a direct "merge it" from me in that conversation authorises it, and it is never implied by "land it", "ship it", "get it in" or a review approval. Stop at opened-and-green.
 
