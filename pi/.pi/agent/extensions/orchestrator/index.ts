@@ -155,9 +155,9 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 			"The worker runs on the default model with the builtin tools only, commits on its own branch and never pushes.",
 			"Returns immediately; follow up with worker_wait.",
 		].join(" "),
-		promptSnippet: "Start a worker agent in its own git worktree",
+		promptSnippet: "Start a worker agent (subworker) in its own git worktree",
 		promptGuidelines: [
-			"Use worker_spawn (or /delegate) only when the user asks to hand work off, target another repo, or run work in parallel; otherwise do the work inline.",
+			"Use worker_spawn (or /delegate) when the user asks to delegate, hand work off, spawn a subworker, target another repo, or run work in parallel; otherwise do the work inline.",
 		],
 		parameters: Type.Object({
 			slug: Type.String({ description: "Short name for the worker; also the branch name and worktree dir" }),
