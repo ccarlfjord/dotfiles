@@ -41,44 +41,59 @@ export interface Worker {
 	waiters: Set<() => void>;
 }
 
-export const workers = new Map<string, Worker>();
+/**
+ * Mutable state lives on globalThis so it survives /reload: the extension module is
+ * re-evaluated, but the worker child processes and their event pumps keep running in
+ * this process, and the reloaded instance must re-adopt them.
+ */
+interface Shared {
+	workers: Map<string, Worker>;
+	focused: string | undefined;
+	repaintHook: (() => void) | undefined;
+	notifyHook: ((text: string) => void) | undefined;
+}
+
+const SHARED_KEY = "__pi_orchestrator_state";
+const shared = (((globalThis as Record<string, unknown>)[SHARED_KEY] ??= {
+	workers: new Map<string, Worker>(),
+	focused: undefined,
+	repaintHook: undefined,
+	notifyHook: undefined,
+}) as unknown) as Shared;
+
+export const workers = shared.workers;
 
 /** Worker whose live output the widget mirrors; empty shows the one-line summary instead. */
-let focused: string | undefined;
-
 export function setFocused(name: string | undefined): void {
-	focused = name;
+	shared.focused = name;
 }
 
 export function clearFocus(name: string): void {
-	if (focused === name) focused = undefined;
+	if (shared.focused === name) shared.focused = undefined;
 }
 
 export function focusedWorker(): Worker | undefined {
-	return focused ? workers.get(focused) : undefined;
+	return shared.focused ? workers.get(shared.focused) : undefined;
 }
 
 export function isFocused(worker: Worker): boolean {
-	return focused === worker.name;
+	return shared.focused === worker.name;
 }
 
-let repaintHook: (() => void) | undefined;
-let notifyHook: ((text: string) => void) | undefined;
-
 export function setRepaintHook(hook: () => void): void {
-	repaintHook = hook;
+	shared.repaintHook = hook;
 }
 
 export function requestRepaint(): void {
-	repaintHook?.();
+	shared.repaintHook?.();
 }
 
 export function setNotifyHook(hook: (text: string) => void): void {
-	notifyHook = hook;
+	shared.notifyHook = hook;
 }
 
 export function notifyManager(text: string): void {
-	notifyHook?.(text);
+	shared.notifyHook?.(text);
 }
 
 export function requireWorker(name: string): Worker {

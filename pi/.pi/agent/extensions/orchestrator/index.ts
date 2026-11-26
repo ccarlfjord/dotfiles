@@ -92,13 +92,16 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 		renderWidget(ctx);
 	});
 
-	pi.on("session_shutdown", async () => {
+	pi.on("session_shutdown", async (event) => {
 		if (ticker) clearInterval(ticker);
 		ticker = undefined;
 		if (refreshTimer) clearTimeout(refreshTimer);
 		refreshTimer = undefined;
-		// A worker outliving its manager is an orphan: nothing can steer it and its RPC
-		// pipes are gone. Worktrees and session files survive for a manual `pi --resume`.
+		// A reload or session switch re-binds this extension while the worker children keep
+		// running; the rebind instance re-adopts them from the shared registry. Only quitting
+		// the process tears them down: a worker outliving its manager is an orphan with no
+		// one on its RPC pipes. Worktrees and session files survive for a manual `pi --resume`.
+		if (event.reason !== "quit") return;
 		await Promise.allSettled(Array.from(workers.values()).map((worker) => shutdownProcess(worker)));
 	});
 
