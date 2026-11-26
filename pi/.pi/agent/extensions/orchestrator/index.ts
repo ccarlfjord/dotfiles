@@ -97,11 +97,12 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 		ticker = undefined;
 		if (refreshTimer) clearTimeout(refreshTimer);
 		refreshTimer = undefined;
-		// A reload or session switch re-binds this extension while the worker children keep
-		// running; the rebind instance re-adopts them from the shared registry. Only quitting
-		// the process tears them down: a worker outliving its manager is an orphan with no
-		// one on its RPC pipes. Worktrees and session files survive for a manual `pi --resume`.
-		if (event.reason !== "quit") return;
+		// A reload re-binds this extension while the worker children keep running; the rebind
+		// instance re-adopts them from the shared registry. /new and quitting both end the
+		// manager session, so its workers are released: a worker outliving its manager is an
+		// orphan with no one on its RPC pipes. Worktrees and session files survive for a
+		// manual `pi --resume`.
+		if (event.reason !== "quit" && event.reason !== "new") return;
 		await Promise.allSettled(Array.from(workers.values()).map((worker) => shutdownProcess(worker)));
 	});
 
