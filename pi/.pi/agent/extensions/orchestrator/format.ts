@@ -1,6 +1,6 @@
 /** Text shaping for the widget, digests and log lines. */
 
-import type { Worker } from "./state.ts";
+import type { Worker, WorkerState } from "./state.ts";
 
 export function oneLine(text: string, max = 120): string {
 	const flat = text.replace(/\s+/g, " ").trim();
@@ -31,11 +31,19 @@ export function fmtState(worker: Worker): string {
 	return worker.state;
 }
 
+const STATE_ICONS: Record<WorkerState, string> = {
+	starting: "⏳",
+	working: "⚙️",
+	idle: "💤",
+	stopped: "✅",
+	error: "❌",
+};
+
 export function workerLine(worker: Worker): string {
 	const tool = worker.currentTool
 		? ` ${worker.currentTool.name}${worker.currentTool.summary ? `:${worker.currentTool.summary}` : ""}`
 		: "";
 	const cost = worker.cost > 0 ? ` $${worker.cost.toFixed(2)}` : "";
 	const last = worker.lastText ? oneLine(worker.lastText.split("\n").slice(-1)[0], 48) : "";
-	return `${worker.name} · ${worker.state}${tool} · ${worker.turns}t ${elapsed(worker.startedAt)}${cost} · ${last}`;
+	return `${STATE_ICONS[worker.state]} ${worker.name} · ${worker.state}${tool} · ${worker.turns}t ${elapsed(worker.startedAt)}${cost} · ${last}`;
 }
