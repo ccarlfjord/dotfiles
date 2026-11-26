@@ -58,12 +58,19 @@ template, and it exists straight away.
 
 | | what it is | what to use it for |
 |---|---|---|
-| **Reader's form** — `incident_show` with `include: ["postmortem"]` | the document as a person sees it: mentions are names, and the blocks that fill themselves in from the incident are the lists they display | reading, quoting, reviewing |
+| **Reader's form** — `incident_show` with `include: ["postmortem"]`, which is the primary document only | the document as a person sees it: mentions are names, and the blocks that fill themselves in from the incident are the lists they display | reading, quoting, reviewing |
 | **Editable form** — `postmortem_show` | the same document with those parts as HTML tags carrying their IDs | the only valid source of anchors for an edit |
 
 Reading the reader's form and then editing from it is the most common way to waste a
 call: that text is not in the document, so nothing matches it. Read the form that fits
 the job you are about to do.
+
+**`incident_show` only ever returns the primary document.** It takes an incident, not a
+document `id`, so it cannot give you any other. When the document chosen in step 1 is not
+the primary one, read it with `postmortem_show` and its `id`, for reading and reviewing as well as
+editing: the tags stand where the names and lists would be. Before you quote or
+review anything, check that the `id` of what you read is the `id` that was chosen.
+Reviewing the primary document when the user picked another is the same silent mistake.
 
 **Read `format://postmortem-document`** before writing a tag you cannot copy from the
 document in front of you. It lists every tag, its attributes and an example, and it is
@@ -164,6 +171,12 @@ Reported by <user id="01JOHANNA" value="Johanna Larsson" /> at <timestamp .../>.
 - **Tag names use hyphens, never underscores.** An underscore is not legal in an HTML tag
   name, so `<user_mention/>` is read as prose. The schema's internal type names use
   underscores; the tags do not.
+- **To add an image you have as a file, upload it first.** Markdown images (`![alt](url)`)
+  and `<img>` are refused, because a document only holds images stored with the incident.
+  Call `postmortem_image_upload_url` with the document's id and the file's type, PUT the
+  file to the `upload_url` it returns, then insert the `tag` it returns with
+  `postmortem_edit`, adding an `alt` that describes the image. If the edit says the upload
+  has not finished, the PUT did not land: check its response before editing again.
 - **Some tags are read-only.** A document that already holds one keeps it and your edits
   leave it alone, but writing a new one is refused. The format resource lists which.
 
@@ -187,9 +200,9 @@ The error says which edit and why. The common ones:
   their change may be the one you were about to make.
 - **"is not something this document can hold"** — a tag name or attribute that is not in
   the vocabulary. Check `format://postmortem-document`.
-- **"refers to something on an incident you cannot see"** — an image, follow-up or scribe
-  tag whose ID belongs elsewhere. Copy the tag from this document rather than writing an
-  ID.
+- **"refers to something that does not belong to this incident"** — an image, follow-up
+  or scribe tag whose ID belongs elsewhere. Copy the tag from this document rather than
+  writing an ID.
 - **"this document cannot be read as markdown"** or **"would change a part of it nobody
   asked to change"** — this particular document cannot go through the tool safely, so
   nothing was touched. Say so and point the user at the dashboard. This is about the
@@ -285,8 +298,7 @@ Some incidents have no telemetry. That is not a finding.
 
 A review suggests; it does not write. When the user asks you to make the change rather
 than describe it, go back to **Editing** above — and read the document with
-`postmortem_show` first, because the text you quoted in the review came from the reader's
-form and will not match.
+`postmortem_show` first, because text you quoted from the reader's form will not match.
 
 A gap the review exposes — missing monitoring, a process that did not work — is worth a
 follow-up rather than a sentence in the document. Create one when the user asks, or offer

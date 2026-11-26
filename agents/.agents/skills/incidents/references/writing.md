@@ -15,9 +15,13 @@ Incidents generate five kinds of writing, and each goes somewhere different.
   channel with `incident_message`, for the responders. It changes nothing on the
   incident; see below.
 
-If a request is only structured changes (status, severity, a field) with nothing
-narrative to add, **write no message at all** — each structured change already renders
-its own row in the channel, so a message restating it is noise.
+If a request is only structured changes (status, severity, a field) and there's no extra
+context to add about the change, **write no message at all** — each structured change
+already renders its own row in the channel, so a message restating it is noise. Context
+is what responders did, found or decided that no update has said yet, such as the fix
+behind a resolve or the reason for a pause: when there is some, the message carries it.
+Resolving and closing also bring a stale summary up to date, as `references/lifecycle.md`
+says.
 
 ## Drafting versus posting
 
@@ -48,22 +52,17 @@ it can be dismissed in Slack or the dashboard.
 
 ## Update messages
 
-Updates are read as a series where each builds on the last. Keep them concise and
-factual:
+Before writing an update, read the Update format section of the organisation's
+configuration: it holds the guidelines every update follows and the format this
+organisation chose. If the user asks for something different, do what they asked.
 
-- **Lead with what changed since the last update** — new findings, clearer impact,
-  mitigations deployed. Don't repeat what earlier updates said; the reader has them.
-- **Don't restate structured changes.** Status, severity, role and field changes
-  render as their own rows; the message is for what the rows can't say.
-- **State impact specifically.** "Three EU customers seeing ~2s payment delays", not
-  "some customers affected" — a vague update forces every reader to go ask. Name the
-  component and failure mechanism once known ("Redis connection pool exhaustion").
-- **Write as "we", active voice, facts only.** No speculation, no filler next steps
-  like "we'll update when we know more".
-- **Link the resources you mention** (code changes, dashboards, alerts) using the
-  links in context.
-- For a purely administrative update (pausing for the night), state the fact and a
-  little context — "Pausing while the team breaks for lunch" — and stop.
+## Summaries
+
+The summary is the incident's record of where things stand. Before writing one, read the
+Summary format section of the organisation's configuration: it holds the guidelines every
+summary follows and the format this organisation chose. Follow it even when the current
+summary is shaped differently, because the format may have changed since it was written.
+If the user asks for something different, do what they asked.
 
 ## Channel messages
 
@@ -86,22 +85,16 @@ It posts under the user's name, and they can't edit or delete it afterwards:
 - **Say when there's no channel.** An incident with no channel has nowhere to post: say
   so rather than claiming it went out.
 
-## Summaries
-
-The summary describes the incident's present state, not its history. Follow the org's
-existing summary structure — if there's a summary already, it uses this org's section
-labels, so match them; if not, use **Problem**, **Impact**, **Causes**, **Steps to
-resolve** as bold sections. Quantify the impact, and only state causes that are
-confirmed — the summary is the record people trust, so a guess written here reads as
-fact later.
-
 ## Stakeholder comms
 
 Comms for people outside the response are drafts you produce and the user sends — you
 never send them yourself, so don't say an email "has gone out" or a status page "is
 updated"; say you've drafted it and where they can send it from. A status page update
-goes through `status_page_update`, which drafts it for a human to publish —
-publishing emails and texts every subscriber, so it is never yours to do. Match the
+goes through `status_page_draft_create` where you have it, and `status_page_update`
+otherwise. Both draft it for a human, including the first publish of an incident that
+isn't on a status page yet. Publishing emails and texts every subscriber, so it is the
+user's call: publish with `status_page_draft_publish` only once they approve the
+preview it shows. Match the
 register to the audience: a customer email leads with impact and what you're doing
 about it in plain language; an exec briefing is impact, mitigation, and ETA, short.
 

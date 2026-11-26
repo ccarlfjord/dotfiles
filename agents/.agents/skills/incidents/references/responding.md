@@ -1,6 +1,6 @@
 # Responding
 
-The judgement calls when something is breaking: whether to declare, attach or merge —
+The judgement calls when something is breaking: whether to declare, attach, merge or relate —
 and how to do each safely. Paging someone is the `on-call` skill's. Status mechanics (accepting, pausing, resolving)
 live in `references/lifecycle.md`.
 
@@ -59,10 +59,18 @@ deriving the target from that incident's own history. It restores the status the
 incident held before the merge, and it's the only way to bring a merged incident
 back.
 
+## Marking incidents as related
+
+When incidents are connected but are different problems (one caused the other, or they
+share a symptom), relate them with `incident_relationship_create` rather than merging.
+Each incident then lists the other under "Related incidents". Relating incidents that are
+already related succeeds without a second link, so don't check first. A link attachment
+is not a substitute: it doesn't mark the incidents as related.
+
 ## Starting or steering an investigation
 
-An AI investigation runs checks in the background — telemetry, recent code changes,
-similar past incidents — and builds a hypothesis from them. Which tool you need turns
+An AI investigation runs checks in the background, such as telemetry and similar past
+incidents, and builds a hypothesis from them. Which tool you need turns
 on one question: is one already running? None → `investigation_start`. One running →
 `investigation_steer`, which feeds new information in and redirects its focus.
 
@@ -83,8 +91,8 @@ something else, answer that first, then offer to feed it in.
 
 A steer carries the current hypothesis, the correction and the evidence (the file, the
 commit, the log line). It shows in the incident's channel under the user's name, and the
-investigation re-assesses within a few minutes: say that, rather than claiming the
-hypothesis has changed. A message posted to the channel is not a steer; the investigation doesn't read
+investigation takes it into account, but a changed hypothesis can take a while to appear:
+say that, rather than claiming the hypothesis has changed. A message posted to the channel is not a steer; the investigation doesn't read
 it.
 
 ## Capturing work as it happens

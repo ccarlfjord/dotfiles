@@ -31,7 +31,7 @@ authority on it: what it does, the arguments it takes, and how to read what it r
 Where the session has no `telemetry_guidance_show`, say the incident.io connection has no
 telemetry tools rather than guessing an answer.
 
-#### Running queries together
+#### Running queries in parallel
 
 Run queries that do not depend on each other as parallel tool calls, in one turn.
 
@@ -97,9 +97,8 @@ appropriate for a telemetry query, whereas a connector called `linear` with a to
 
 ## Ask more than one question at a time
 
-Queries that do not depend on each other should run together rather than one after another,
-as [Running queries together](#running-queries-together) shows. An incident rarely turns on a
-single query, and running them in sequence spends an engineer's time for no reason.
+Queries that do not depend on each other should run in parallel rather than one after
+another, as [Running queries in parallel](#running-queries-in-parallel) shows.
 
 Batch different questions, not copies of one query you have not proven yet. A batch returns
 when its slowest query finishes, so it costs whatever its worst member costs, and a shape
@@ -234,3 +233,11 @@ does not give you the split inside it. Where the deciding value is missing, say 
 cannot tell you. Do not read it as a yes or a no, and do not let it outweigh a more
 precise measurement you already hold. Query the one series you need, or report the gap as
 a gap.
+
+A few sampled traces or log lines show what happened in those few, not who is behind all
+of them. When the question asks who sent something or where it came from and all you have
+is a sample, count every matching record by the fields that would name the sender (session,
+user, client, host, version) before you conclude; the sample tells you which fields to count
+by. And when the records you pulled show the same unasked-for event next to every failure
+but not next to the successes, such as a cache eviction just before each failing read,
+report it with its timing.

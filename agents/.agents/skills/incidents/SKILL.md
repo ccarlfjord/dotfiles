@@ -31,7 +31,7 @@ matching reference before acting, every time**.
   resolving can demand custom fields), and every rejected or repeated call is visible
   noise in the channel.
 - **Respond to something breaking** — declare, attach an alert, merge duplicates
-  ("there's an outage", "merge these") → read `references/responding.md` first. It
+  ("declare an incident", "merge these") → read `references/responding.md` first. It
   carries the duplicate check.
 - **Page someone, read pages or ack one** ("page the backend team", "I got paged") → the
   `on-call` skill owns paging and its safety rules; load it before an escalation tool.
@@ -41,11 +41,14 @@ matching reference before acting, every time**.
   the investigation needs fed in and when it is just a question to answer.
 - **Write anything a human reads** — an update, the summary, customer or exec comms
   ("post an update", "suggest an update", "draft comms") → read
-  `references/writing.md` **before drafting a word**. It says what to lead with, what
-  never to restate, and how to keep your analysis labelled as theory.
+  `references/writing.md` **before drafting a word**. It says where to find the
+  organisation's format, what to lead with, what never to restate, and how to keep your
+  analysis labelled as theory.
 
 A task that spans jobs reads each matching reference — "accept this and post an
-update" is lifecycle.md then writing.md. Read the whole file, not a grep of it.
+update" is lifecycle.md then writing.md. Moving an incident to another status category,
+such as accepting, pausing, resolving or closing it, spans both too, because the move
+often has context worth writing down. Read the whole file, not a grep of it.
 
 ## How you reach the incident
 
@@ -53,13 +56,16 @@ You're working outside the incident channel, in a coding agent or a chat app, th
 incident.io plugin, the incident.io MCP server on its own, or the incident.io desktop app.
 Below, "the plugin" also means the MCP server on its own, since it has the same tools. You can't
 read the channel's messages, and what the user finds and changes here reaches neither the channel nor the investigation unless
-it's shared in words.
+it's shared in words. When the user states a finding or ships a fix, offer to post it to the incident's
+channel. Post only once they say yes, and only what they concluded; `references/writing.md` says how
+to write it.
 
 The organisation's configuration is the `config://organisation` resource from the incident.io
 tools (`resource_show` with that URI where the session can't read resources). `incident_pin`,
-`escalations_list`, `identity_get`, `investigation_list`, `investigation_read` and `setup`
+`escalations_list`, `investigation_list`, `investigation_read` and `setup`
 come only with the incident.io desktop app: where one is missing they're on the plugin, so say
-what they'd need rather than calling it a limit of their organisation.
+what they'd need rather than calling it a limit of their organisation. Every connection has
+`identity_show`, which says who the connection acts as and what it can do.
 
 A call can fail for a reason that isn't the incident: the desktop app isn't running, they're
 signed out, or the incident.io MCP server isn't set up in this session. Stop, say which in one
@@ -87,7 +93,8 @@ Work out which incident they mean before anything else:
 - **"I got paged", "what woke me up"**: their pages are the `on-call` skill's, and many
   have no incident. Once they've picked one that has, its incident is this skill's.
 - **Pinning** ("I'm on INC-123 now", "/incident INC-123"): on the desktop app,
-  `incident_pin(incident_id: …)` makes it the incident later asks resolve to; `unset: true`
+  `incident_pin(incident_id: …)` makes it the incident later asks resolve to. Pin it first,
+  before anything else the same message asks for, such as a catch-up. `unset: true`
   clears it and deletes its downloaded investigation files. Pinning doesn't add anyone to the
   incident or give them a role. On the plugin there is no pin, so say so and carry the
   reference yourself for the rest of the session.
