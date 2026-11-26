@@ -15,7 +15,7 @@ export function renderWidget(ctx: ExtensionContext | undefined): void {
 	}
 	const active = list.filter((worker) => worker.state === "working" || worker.state === "starting").length;
 	ctx.ui.setStatus(STATUS_KEY, `${active}/${list.length} workers busy`);
-	const lines = list.map((worker) => `  ${workerLine(worker)}`);
+	const lines = list.map((worker) => workerLine(worker));
 	// Bottom bar: below the editor, above the footer — the worker strip lives with the status chrome.
 	ctx.ui.setWidget(WIDGET_KEY, lines, { placement: "belowEditor" });
 }
