@@ -43,11 +43,31 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 	let refreshTimer: ReturnType<typeof setTimeout> | undefined;
 	let ticker: ReturnType<typeof setInterval> | undefined;
 
+	// /reload rebinds extensions without a guaranteed shutdown of the old instance, so
+	// this instance's timers can outlive their ctx. A stale-ctx throw means this is the
+	// dead instance: retire its timers quietly instead of crashing pi.
+	const retire = (): void => {
+		if (ticker) clearInterval(ticker);
+		ticker = undefined;
+		if (refreshTimer) clearTimeout(refreshTimer);
+		refreshTimer = undefined;
+		activeCtx = undefined;
+	};
+
+	const safeRender = (): void => {
+		if (!activeCtx) return;
+		try {
+			renderWidget(activeCtx);
+		} catch {
+			retire();
+		}
+	};
+
 	const refresh = (): void => {
 		if (refreshTimer) return;
 		refreshTimer = setTimeout(() => {
 			refreshTimer = undefined;
-			renderWidget(activeCtx);
+			safeRender();
 		}, REPAINT_MS);
 	};
 
@@ -55,8 +75,9 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 		activeCtx = ctx;
 		setRepaintHook(refresh);
 		setNotifyHook((text) => {
-			if (!notifyOn || (ctx.mode !== "tui" && ctx.mode !== "rpc")) return;
+			if (!notifyOn) return;
 			try {
+				if (ctx.mode !== "tui" && ctx.mode !== "rpc") return;
 				pi.sendUserMessage(`[orchestrator] ${text}`, ctx.isIdle() ? undefined : { deliverAs: "followUp" });
 			} catch {
 				// A wake-up is best effort: a manager mid-turn with a full queue must not fail a worker.
@@ -65,7 +86,7 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 		if (ctx.mode === "tui" && !ticker) {
 			// Elapsed time only advances with the wall clock, so redraw on a timer too.
 			ticker = setInterval(() => {
-				if (busyWorkers().length > 0) renderWidget(activeCtx);
+				if (busyWorkers().length > 0) safeRender();
 			}, TICK_MS);
 		}
 		renderWidget(ctx);
