@@ -178,11 +178,13 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 		description: [
 			"Create a git worktree and start a worker agent in it (separate `pi` process, its own session and context).",
 			"The worker runs on the default model with the builtin tools only, commits on its own branch and never pushes.",
-			"Returns immediately; follow up with worker_wait.",
+			"Returns immediately; do not block on worker_wait right away - reply to the user or do other work first,",
+			"and only wait once the result is needed before anything else can proceed.",
 		].join(" "),
 		promptSnippet: "Start a worker agent (subworker) in its own git worktree",
 		promptGuidelines: [
 			"Use worker_spawn (or /delegate) when the user asks to delegate, hand work off, spawn a subworker, target another repo, or run work in parallel; otherwise do the work inline.",
+			"After spawning, do not call worker_wait immediately: report the work is running and end the turn, or continue other work / spawn more workers.",
 		],
 		parameters: Type.Object({
 			slug: Type.String({ description: "Short name for the worker; also the branch name and worktree dir" }),
@@ -270,10 +272,12 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 		description: [
 			"Block until a worker settles (idle, failed or exited) and return its digest, so the manager needs no polling loop or sleep.",
 			"Omit name to wait for whichever busy worker finishes first.",
+			"Do not call this immediately after worker_spawn: do other work or end the turn first, and wait only when the result is needed to continue.",
 		].join(" "),
 		promptSnippet: "Block until a worker finishes, then return its digest",
 		promptGuidelines: [
 			"Use worker_wait rather than repeated worker_status calls or sleeping to wait for a worker to finish.",
+			"Do not block right after worker_spawn; keep working or end the turn and wait only when the result is needed. Never restate timeout_s=600 (the default).",
 		],
 		parameters: Type.Object({
 			name: Type.Optional(Type.String({ description: "Worker name; omit to wait for any busy worker" })),
