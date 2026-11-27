@@ -1,7 +1,7 @@
 {
-  "lastChangelogVersion": "1.4.0",
+  "lastChangelogVersion": "1.6.1",
   "defaultProvider": "baseten",
-  "defaultModel": "deepseek-ai/DeepSeek-V4.1-Flash-1017",
+  "defaultModel": "zai-org/GLM-5.3-Flash",
   "hideThinkingBlock": true,
   "markdown": {
     "codeBlockIndent": ""
@@ -9,5 +9,8 @@
   "theme": "catppuccin-latte/catppuccin-frappe",
   "extensions": [
     "extensions/pretty-footer.ts"
+  ],
+  "skills": [
+    "~/.agents/local-skills"
   ]
 }
