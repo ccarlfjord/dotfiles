@@ -172,6 +172,8 @@ kubectl logs -n mimir -l app.kubernetes.io/component=query-frontend --since=15m 
 ```
 Demand-side fixes: lengthen eval interval, drop unused per-service alerts, trigger a dashung reconciliation in app clusters to flush stale rules. Note: `grafanadashboards.k8s.kevingomez.fr` is panel-only (no alerting), so counting it does not indicate alert load.
 
+Gotcha: Mimir's `results_cache: true` can serve cached empty results, so a brand-new metric just pushed by a new producer can look absent from instant queries for minutes after the data exists. Prove the series landed with `/api/v1/series?match[]={__name__=...}` against the datasource proxy (or check `prometheus_remote_storage_samples_failed_total` on the producer), not with instant PromQL.
+
 ### Elasticsearch / Jaeger Issues
 Jaeger uses a 5-node ECK-managed ES cluster (`jaeger-elasticsearch-cluster` namespace, `voi-prod`).
 
