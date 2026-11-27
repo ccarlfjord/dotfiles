@@ -1,7 +1,8 @@
 {
   "mcpServers": {
     "jira": {
-      "url": "https://mcp.atlassian.com/v1/mcp"
+      "url": "https://mcp.atlassian.com/v2/mcp",
+      "description": "Atlassian Rovo MCP v2: Jira, Confluence, JSM, Compass"
     },
     "slack": {
       "url": "https://mcp.slack.com/mcp",
@@ -12,6 +13,23 @@
     },
     "incident": {
       "url": "https://mcp.incident.io/mcp"
+    },
+    "n8n": {
+      "type": "http",
+      "url": "https://voiapp.app.n8n.cloud/mcp-server/http",
+      "headers": {
+        "Authorization": "!echo Bearer $(pass show pi/n8n/MCP_TOKEN)"
+      },
+      "description": "Build and manage n8n workflows and Agents in the voiapp n8n Cloud instance"
+    },
+    "grafana": {
+      "type": "http",
+      "url": "https://grafana.voiapp.io/mcp/",
+      "headers": {
+        "Authorization": "!echo Bearer $(pass show grafana_token)"
+      },
+      "timeout": 120,
+      "description": "Voi's Grafana at grafana.voiapp.io: dashboards, datasources, Prometheus/Loki/Tempo/Pyroscope queries, alert rules and silences, annotations, incidents"
     }
   }
 }
