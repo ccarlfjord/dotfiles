@@ -98,7 +98,12 @@ session keeps references into the old bundle. Symptoms: codemode fails with
 `Cannot find module .../dist/bundle/chunks/execute-*.js`, and tools registered by
 newly added extensions are absent (not in the declared list, not in `searchTools`).
 **Fix: restart the pi session.** A restart also re-runs extension `session_start`
-restores (overdue one-off checks fire late with a note).
+restores (overdue one-off checks fire late with a note). Restoring the missing
+chunk files from `~/.bun/install/cache/@earendil-works/pi-coding-agent@<old-version>@@@1/dist/bundle/chunks/`
+into the global install does **not** work mid-session: the codemode runtime worker
+caches the failed module resolution, so the same `Cannot find module` error repeats
+even after the file exists on disk again. Don't burn calls on the cache-restore
+route - go straight to the restart.
 
 ## Writing pi extensions (`~/.pi/agent/extensions/*.ts`)
 
