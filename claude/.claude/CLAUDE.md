@@ -6,7 +6,9 @@ Repositories in the `voiapp` GitHub organization are private. Always use the `gh
 
 ## All external communication goes through the user
 
-Never act on the outside world directly. This includes GitHub comments, reviews, issue replies, Slack messages, and emails. Gather information and draft the content, then hand it to the user to send themselves. Read-only access (viewing PRs, issues, channels) is fine.
+Never act on the outside world directly. This includes GitHub comments, reviews, issue replies, Slack messages, and emails. Gather information and draft the content, then hand it to the user to send themselves. Read-only access (viewing PRs, issues, channels) is fine. Opening a PR in draft mode on the branch the session created for its own work is also fine: a draft PR is working state on that branch, not outreach to a person. Marking it ready, requesting review, or commenting on it goes through the user.
+
+**Jira comments are the exception.** Posting or updating a comment on an Atlassian issue directly is fine: it records work on an internal ticket rather than communicating outward, so no hand-off is needed. Everything else on a ticket stays with the user: transitions, assignments, field edits, and @-mentions that notify a person.
 
 ## Never reference vault notes externally
 
@@ -95,17 +97,15 @@ The receiving session removes its own worktree once the branch is merged, with `
 
 ## Git commits and pull requests
 
-Commit when the task is done. Push is allowed by default on a branch the agent created for this work. Anything beyond that still needs my explicit word in this conversation ("push this", "open a PR"): pushing to a shared branch, force-pushing, opening or merging a PR. Silence and task context ("ship it") do not count, and CI being green is not permission. If I approved the change but not the publishing action, finish with a summary of the diff and stop.
+Commit when the task is done. Push is allowed by default on a branch the agent created for this work, and so is opening a PR in draft mode on that branch (with a proper PR description, without requesting review or assigning people). Anything beyond that still needs my explicit word in this conversation ("push this", "open a PR", "mark it ready"): pushing to a shared branch, force-pushing, opening a PR directly as ready-for-review, marking a draft PR ready, or merging a PR. Silence and task context ("ship it") do not count, and CI being green is not permission. If I approved the change but not the publishing action, finish with a summary of the diff and stop.
 
-- One logical change per commit. Don't bundle unrelated edits, and don't commit files the task didn't touch.
+- Merging is always mine. Never run `gh pr merge` (nor `--auto`/`--admin`/enable auto-merge), and never ask a session, subagent, script or CI to merge on your behalf, not even at the end of a long green-CI run. Only a direct "merge it" from me in that conversation authorises it, and it is never implied by "land it", "ship it", "get it in" or a review approval. Stop at opened-and-green.
+
 - Read `git status` first, then stage by path. Never `git add -A` or `git add .`: the tree may hold my work in progress.
-- Write against the base branch, not against this branch's history. The message describes the final state vs main, so drop anything that was added and then reworked or deleted along the way. Never mention removing something main never had: "remove the foo shim" is wrong when the shim was born on this branch.
-- Re-read the diff the way a reviewer will see it against main before committing, and drop iteration debris that no longer earns its place.
-- Conventional commits (`feat:`, `fix(scope):`, `chore:`, `docs:`). Imperative subject under 72 chars; body only when the why needs explaining.
 - Never bypass hooks (`--no-verify`, `--no-gpg-sign`). If a hook or test fails, fix the cause or hand it back. Don't commit red.
-- Amend, rebase, fixup and squash are fine on this session's own unpushed commits, to leave a clean final state. Never rewrite a pushed commit, and never rewrite anyone else's.
 - Cross-repo and delegation rules still hold: never commit, push, or rewrite history in a repo the session is only reading, and never delegate a commit to a subagent or script.
-- After committing, tell me the SHA and one line on what is in it.
+
+Load the `git-commits` skill when committing, writing commit messages, or opening or updating a PR - it has the branch naming, message and PR description rules.
 
 ## Never run destructive commands
 
