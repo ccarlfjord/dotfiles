@@ -39,11 +39,12 @@ const STATE_ICONS: Record<WorkerState, string> = {
 	error: "❌",
 };
 
-export function workerLine(worker: Worker): string {
+export function workerLine(worker: Worker, colorize?: (text: string) => string): string {
 	const tool = worker.currentTool
 		? ` ${worker.currentTool.name}${worker.currentTool.summary ? `:${worker.currentTool.summary}` : ""}`
 		: "";
 	const cost = worker.cost > 0 ? ` $${worker.cost.toFixed(2)}` : "";
 	const last = worker.lastText ? oneLine(worker.lastText.split("\n").slice(-1)[0], 48) : "";
-	return `${STATE_ICONS[worker.state]} ${worker.name} · ${worker.state}${tool} · ${worker.turns}t ${elapsed(worker.startedAt)}${cost} · ${last}`;
+	const name = colorize ? colorize(worker.name) : worker.name;
+	return `${STATE_ICONS[worker.state]} ${name} · ${worker.state}${tool} · ${worker.turns}t ${elapsed(worker.startedAt)}${cost} · ${last}`;
 }

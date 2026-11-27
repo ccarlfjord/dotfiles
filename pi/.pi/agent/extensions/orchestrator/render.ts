@@ -16,8 +16,15 @@ export function renderWidget(ctx: ExtensionContext | undefined): void {
 	}
 	const active = list.filter((worker) => worker.state === "working" || worker.state === "starting").length;
 	ctx.ui.setStatus(STATUS_KEY, `${active}/${list.length} workers busy`);
-	const lines = list.map((worker) => workerLine(worker));
 	// Bottom bar: below the editor, above the footer — the worker strip lives with the status chrome.
 	// The string-array widget form pads lines; the Text component with 0 padding sits flush left.
-	ctx.ui.setWidget(WIDGET_KEY, () => new Text(lines.join("\n"), 0, 0), { placement: "belowEditor" });
+	// The name gets the theme's accent so it matches the folder in the footer; tool output stays plain.
+	ctx.ui.setWidget(
+		WIDGET_KEY,
+		(_tui, theme) => {
+			const lines = list.map((worker) => workerLine(worker, (name) => theme.fg("accent", name)));
+			return new Text(lines.join("\n"), 0, 0);
+		},
+		{ placement: "belowEditor" },
+	);
 }
