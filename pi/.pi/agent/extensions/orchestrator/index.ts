@@ -177,7 +177,7 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 		label: "Spawn worker",
 		description: [
 			"Create a git worktree and start a worker agent in it (separate `pi` process, its own session and context).",
-			"The worker runs on the model given via `model` (a pattern resolved against this session's available models; with no model it uses pi's default model).","
+			"The worker runs on the model given via `model` (a pattern resolved against this session's available models; with no model it uses pi's default model).",
 			"It gets the builtin tools only, commits on its own branch and never pushes.",
 			"Returns immediately; do not block on worker_wait right away - reply to the user or do other work first,",
 			"and only wait once the result is needed before anything else can proceed.",
