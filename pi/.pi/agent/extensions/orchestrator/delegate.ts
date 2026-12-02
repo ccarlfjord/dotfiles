@@ -3,7 +3,7 @@
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
-import { DEFAULT_TOOLS, MAX_WORKERS } from "./config.ts";
+import { DEFAULT_TOOLS, MAX_WORKERS, PI_BIN } from "./config.ts";
 import { requireWorker, setFocused, workers } from "./state.ts";
 import { spawnWorker, startWorker } from "./worker.ts";
 import { createWorktree, resolveRepo } from "./worktree.ts";
@@ -17,9 +17,41 @@ export interface SpawnOptions {
 	base?: string;
 	branch?: string;
 	tools?: string;
+	/** Model pattern or provider/id, passed to the worker as --model (default: pi's default model). */
+	model?: string;
+}
+
+// `--model` patterns resolve against pi's bundled global catalog, which happily lands on providers the
+// manager has no credentials for ("sonnet:high" -> amazon-bedrock) and the worker dies at startup with
+// the slug still registered. Resolve against --list-models (the providers this session can actually
+// use) instead, and pass the child a fully-qualified provider/id so it cannot re-resolve more widely.
+async function resolveSessionModel(model: string): Promise<string> {
+	const suffix = /:[^/:]+$/.exec(model)?.[0] ?? ""; // --list-models does fuzzy matching only: no globs, no :thinking
+	const base = model.slice(0, model.length - suffix.length);
+	if (!base) throw new Error(`model "${model}" has no model id`);
+	const listing = await execFileAsync(PI_BIN, ["--list-models", base], { timeout: 30000 })
+		.then((r) => r.stdout)
+		.catch(() => "");
+	const row = listing
+		.split("\n")
+		.find((line) => line.trim() && !line.startsWith("provider") && !line.startsWith("No models"));
+	if (!row) throw new Error(`model "${model}" matches no model available to this session (\`pi --list-models\` for what is)`);
+	const [provider, id] = row.trim().split(/\s{2,}/);
+	try {
+		await execFileAsync(PI_BIN, ["auth", "check", "--provider", provider, "--model", id], { timeout: 30000 });
+	} catch (error) {
+		const status = ((error as { stdout?: string }).stdout ?? "unreachable").trim().split("\n")[0];
+		throw new Error(
+			`model "${model}" resolves to ${provider}/${id}, but provider "${provider}" is not usable (${status}); ` +
+				"pick a model from `pi --list-models` or omit model for the default",
+		);
+	}
+	return `${provider}/${id}${suffix}`;
 }
 
 export async function spawnDelegated(ctx: ExtensionContext, options: SpawnOptions): Promise<string> {
+	let model = options.model;
+	if (model) model = await resolveSessionModel(model);
 	const slug = options.slug
 		.trim()
 		.toLowerCase()
@@ -31,7 +63,14 @@ export async function spawnDelegated(ctx: ExtensionContext, options: SpawnOption
 
 	const repo = await resolveRepo(options.repo, ctx.cwd);
 	const worktree = await createWorktree(repo, slug, options.base, options.branch);
-	const worker = spawnWorker(slug, repo, worktree.worktree, worktree.branch, options.tools ?? DEFAULT_TOOLS);
+	const worker = spawnWorker(
+		slug,
+		repo,
+		worktree.worktree,
+		worktree.branch,
+		options.tools ?? DEFAULT_TOOLS,
+		model,
+	);
 	await startWorker(worker, options.task);
 
 	return [

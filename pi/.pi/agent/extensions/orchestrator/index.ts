@@ -177,7 +177,8 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 		label: "Spawn worker",
 		description: [
 			"Create a git worktree and start a worker agent in it (separate `pi` process, its own session and context).",
-			"The worker runs on the default model with the builtin tools only, commits on its own branch and never pushes.",
+			"The worker runs on the model given via `model` (a pattern resolved against this session's available models; with no model it uses pi's default model).","
+			"It gets the builtin tools only, commits on its own branch and never pushes.",
 			"Returns immediately; do not block on worker_wait right away - reply to the user or do other work first,",
 			"and only wait once the result is needed before anything else can proceed.",
 		].join(" "),
@@ -194,6 +195,12 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 			branch: Type.Optional(Type.String({ description: "Branch name if it should differ from the slug" })),
 			tools: Type.Optional(
 				Type.String({ description: `Comma-separated tool allowlist for the worker (default "${DEFAULT_TOOLS}")` }),
+			),
+			model: Type.Optional(
+				Type.String({
+					description:
+						'Model for the worker, resolved against the models available to this session (pi --list-models) and rejected if none matches or the provider is unauthenticated. Fuzzy matching, first match wins - use an explicit provider/id (e.g. "baseten/zai-org/GLM-5.3-Flash:high") when a specific model matters. Default model when omitted.',
+				}),
 			),
 		}),
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {

@@ -26,7 +26,14 @@ function initialPrompt(worker: Worker, task: string): string {
 	].join("\n");
 }
 
-export function spawnWorker(name: string, repo: string, worktree: string, branch: string, tools: string): Worker {
+export function spawnWorker(
+	name: string,
+	repo: string,
+	worktree: string,
+	branch: string,
+	tools: string,
+	model?: string,
+): Worker {
 	const args = [
 		"--mode",
 		"rpc",
@@ -39,6 +46,9 @@ export function spawnWorker(name: string, repo: string, worktree: string, branch
 		"--no-extensions",
 		"--approve",
 	];
+	if (model) {
+		args.push("--model", model);
+	}
 
 	const proc = spawn(PI_BIN, args, {
 		cwd: worktree,
