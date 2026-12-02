@@ -199,7 +199,7 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 			model: Type.Optional(
 				Type.String({
 					description:
-						'Model for the worker, resolved against the models available to this session (pi --list-models) and rejected if none matches or the provider is unauthenticated. Fuzzy matching, first match wins - use an explicit provider/id (e.g. "baseten/zai-org/GLM-5.3-Flash:high") when a specific model matters. Default model when omitted.',
+						'Model for the worker, resolved against the models available to this session and rejected if none matches or the provider is unauthenticated. Fuzzy matching, first match wins - when a specific model matters, run `pi --list-models <name>` and pass the "provider model" pair it prints as "provider/model-id[:thinking]"; a bare name can land on a provider you are not signed in to. Default model when omitted.',
 				}),
 			),
 		}),
