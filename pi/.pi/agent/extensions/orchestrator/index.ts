@@ -29,6 +29,7 @@ import {
 	busyWorkers,
 	clearFocus,
 	requireWorker,
+	setAppendUsageHook,
 	setNotifyHook,
 	setRepaintHook,
 	workers,
@@ -83,6 +84,7 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 				// A wake-up is best effort: a manager mid-turn with a full queue must not fail a worker.
 			}
 		});
+		setAppendUsageHook((record) => pi.appendUsage(record));
 		if (ctx.mode === "tui" && !ticker) {
 			// Elapsed time only advances with the wall clock, so redraw on a timer too.
 			ticker = setInterval(() => {

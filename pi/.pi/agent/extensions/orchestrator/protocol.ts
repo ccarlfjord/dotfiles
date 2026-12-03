@@ -4,10 +4,11 @@
  * an unattended worker cannot be asked about.
  */
 
+import type { UsageRecord } from "@earendil-works/pi-coding-agent";
 import { TEXT_LIMIT } from "./config.ts";
 import { elapsed, oneLine, summarizeArgs } from "./format.ts";
 import { addLog, appendTranscript } from "./log.ts";
-import { isFocused, notifyManager, requestRepaint, type Worker } from "./state.ts";
+import { isFocused, notifyManager, recordUsage, requestRepaint, type Worker } from "./state.ts";
 
 /** Split a stream into LF-terminated records, tolerating CRLF. Not readline: it splits on U+2028 too. */
 export function readLines(stream: NodeJS.ReadableStream, onLine: (line: string) => void): void {
@@ -129,7 +130,7 @@ export function handleRecord(worker: Worker, record: Record<string, unknown>): v
 		}
 		case "message_end": {
 			const message = record.message as
-				| { role?: string; content?: unknown; usage?: Record<string, unknown> }
+				| { role?: string; provider?: string; model?: string; content?: unknown; usage?: Record<string, unknown> }
 				| undefined;
 			if (message?.role !== "assistant") return;
 			worker.streamingText = "";
@@ -146,6 +147,14 @@ export function handleRecord(worker: Worker, record: Record<string, unknown>): v
 				worker.tokensIn += usage.input ?? 0;
 				worker.tokensOut += usage.output ?? 0;
 				worker.cost += usage.cost?.total ?? 0;
+				// Also land in the manager's session so footer cost/stats include workers.
+				recordUsage({
+					kind: "subagent",
+					provider: message.provider ?? "unknown",
+					model: message.model ?? "unknown",
+					usage: usage as UsageRecord["usage"],
+					note: worker.name,
+				});
 			}
 			return;
 		}
