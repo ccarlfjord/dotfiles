@@ -1,9 +1,11 @@
 /**
- * Per-process worker registry plus the two hooks the entry point installs: a widget
- * repaint signal and a way to wake the manager when a worker settles.
+ * Per-process worker registry plus the hooks the entry point installs: a widget repaint
+ * signal, a way to wake the manager when a worker settles, and usage recording into the
+ * manager's session so the footer counts worker tokens and cost.
  */
 
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
+import type { UsageRecord } from "@earendil-works/pi-coding-agent";
 
 export type WorkerState = "starting" | "working" | "idle" | "stopped" | "error";
 
@@ -51,6 +53,7 @@ interface Shared {
 	focused: string | undefined;
 	repaintHook: (() => void) | undefined;
 	notifyHook: ((text: string) => void) | undefined;
+	appendUsageHook: ((record: UsageRecord) => void) | undefined;
 }
 
 const SHARED_KEY = "__pi_orchestrator_state";
@@ -59,6 +62,7 @@ const shared = (((globalThis as Record<string, unknown>)[SHARED_KEY] ??= {
 	focused: undefined,
 	repaintHook: undefined,
 	notifyHook: undefined,
+	appendUsageHook: undefined,
 }) as unknown) as Shared;
 
 export const workers = shared.workers;
@@ -94,6 +98,20 @@ export function setNotifyHook(hook: (text: string) => void): void {
 
 export function notifyManager(text: string): void {
 	shared.notifyHook?.(text);
+}
+
+export function setAppendUsageHook(hook: (record: UsageRecord) => void): void {
+	shared.appendUsageHook = hook;
+}
+
+/** Best effort: after /reload a stale instance's pump must not fail on a dead pi binding. */
+export function recordUsage(record: UsageRecord): void {
+	try {
+		shared.appendUsageHook?.(record);
+	} catch {
+		// The reloaded instance re-registers the hook on session_start; dropping one
+		// usage record costs less than crashing the worker's event pump.
+	}
 }
 
 export function requireWorker(name: string): Worker {
