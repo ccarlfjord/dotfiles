@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { DEFAULT_TOOLS, MAX_WORKERS, PI_BIN } from "./config.ts";
 import { requireWorker, setFocused, workers } from "./state.ts";
-import { spawnWorker, startWorker } from "./worker.ts";
+import { reapSettledWorkers, spawnWorker, startWorker } from "./worker.ts";
 import { createWorktree, resolveRepo } from "./worktree.ts";
 
 const execFileAsync = promisify(execFile);
@@ -59,7 +59,21 @@ export async function spawnDelegated(ctx: ExtensionContext, options: SpawnOption
 		.replace(/^-|-$/g, "");
 	if (!slug) throw new Error("slug must contain letters or digits");
 	if (workers.has(slug)) throw new Error(`worker "${slug}" already exists`);
-	if (workers.size >= MAX_WORKERS) throw new Error(`worker limit reached (${MAX_WORKERS}); stop one first`);
+	let cleaned: string[] = [];
+	if (workers.size >= MAX_WORKERS) {
+		const reap = await reapSettledWorkers();
+		cleaned = reap.reaped;
+		if (workers.size >= MAX_WORKERS) {
+			const kept = reap.kept.map((entry) => `${entry.name} (${entry.reason})`).join(", ");
+			throw new Error(
+				[
+					`worker limit reached (${MAX_WORKERS})`,
+					kept ? `; kept ${kept}` : "",
+					"; stop one first",
+				].join(""),
+			);
+		}
+	}
 
 	const repo = await resolveRepo(options.repo, ctx.cwd);
 	const worktree = await createWorktree(repo, slug, options.base, options.branch);
@@ -76,6 +90,7 @@ export async function spawnDelegated(ctx: ExtensionContext, options: SpawnOption
 	return [
 		`worker ${slug}: ${worker.state}${worker.error ? ` (${worker.error})` : ""}`,
 		`branch ${worktree.branch} @ ${worktree.head}`,
+		cleaned.length > 0 ? `freed the ${MAX_WORKERS}-worker limit by cleaning up ${cleaned.join(", ")}` : "",
 		`worktree ${worktree.worktree}`,
 		worker.sessionFile ? `session ${worker.sessionFile}` : "",
 		`worker_wait "${slug}" blocks until it finishes; worker_follow "${slug}" mirrors its live output`,
