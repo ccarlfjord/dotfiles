@@ -19,7 +19,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { isToolCallEventType, type ExtensionAPI, type ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Type } from "typebox";
-import { DEFAULT_TOOLS, MAX_WORKERS, REPAINT_MS, TICK_MS } from "./config.ts";
+import { DEFAULT_TOOLS, REPAINT_MS, TICK_MS } from "./config.ts";
 import { followWorker, spawnDelegated } from "./delegate.ts";
 import { fmtState, workerLine } from "./format.ts";
 import { addLog } from "./log.ts";
@@ -348,17 +348,25 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 	pi.registerTool({
 		name: "worker_stop",
 		label: "Stop worker",
-		description:
-			"Abort and stop a worker. Its branch and commits stay; the worktree is only removed when remove_worktree is true.",
+		description: [
+			"Abort and stop a worker. Its branch and commits stay.",
+			"The worktree is removed when it has no uncommitted changes (it is kept, with the reason, when it does);",
+			"remove_worktree=true forces removal and discards those changes, false keeps the worktree.",
+		].join(" "),
 		promptSnippet: "Abort and stop a worker",
 		parameters: Type.Object({
 			name: Type.String({ description: "Worker name" }),
-			remove_worktree: Type.Optional(Type.Boolean({ description: "Also remove the git worktree (default false)" })),
+			remove_worktree: Type.Optional(
+				Type.Boolean({
+					description:
+						"true removes it even with uncommitted changes, false keeps it; omitted removes it only when clean",
+				}),
+			),
 		}),
 		async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
 			activeCtx = ctx;
 			const worker = requireWorker(params.name);
-			const result = await stopWorker(worker, params.remove_worktree ?? false);
+			const result = await stopWorker(worker, params.remove_worktree);
 			refresh();
 			return { content: [{ type: "text", text: result }], details: { worker: params.name } };
 		},
