@@ -7,7 +7,7 @@ import { elapsed, fmtState, tail } from "./format.ts";
 import { addLog } from "./log.ts";
 import { handleRecord, readLines, request, send, settleWaiters } from "./protocol.ts";
 import { clearFocus, notifyManager, workers, type Worker } from "./state.ts";
-import { git } from "./worktree.ts";
+import { checkWorktree, git, removeWorktree } from "./worktree.ts";
 
 function initialPrompt(worker: Worker, task: string): string {
 	return [
@@ -178,20 +178,53 @@ export async function shutdownProcess(worker: Worker): Promise<void> {
 	});
 }
 
-export async function stopWorker(worker: Worker, removeWorktree: boolean): Promise<string> {
-	await shutdownProcess(worker);
-	let removed = "";
-	if (removeWorktree) {
-		try {
-			await git(["worktree", "remove", worker.worktree], worker.repo);
-			removed = "\nworktree removed";
-		} catch (error) {
-			removed = `\nworktree removal failed: ${error instanceof Error ? error.message : String(error)}`;
-		}
+/** `true` removes the worktree even with local changes, `false` keeps it, `undefined` removes it when it is clean. */
+async function cleanupWorktree(worker: Worker, remove: boolean | undefined): Promise<string> {
+	if (remove === false) return "\nworktree kept";
+	if (remove === undefined) {
+		const check = await checkWorktree(worker.repo, worker.worktree);
+		if (!check.removable) return `\nworktree kept: ${check.reason}`;
 	}
+	try {
+		await removeWorktree(worker.repo, worker.worktree, remove === true);
+		return "\nworktree removed";
+	} catch (error) {
+		return `\nworktree removal failed: ${error instanceof Error ? error.message : String(error)}`;
+	}
+}
+
+export async function stopWorker(worker: Worker, removeWorktree?: boolean): Promise<string> {
+	await shutdownProcess(worker);
+	const removed = await cleanupWorktree(worker, removeWorktree);
 	workers.delete(worker.name);
 	clearFocus(worker.name);
 	return `worker ${worker.name} stopped${removed}`;
+}
+
+export interface ReapReport {
+	/** Settled workers stopped and dropped from the registry to free a slot. */
+	reaped: string[];
+	/** Settled workers left alone because their worktree holds changes removal would discard. */
+	kept: Array<{ name: string; reason: string }>;
+}
+
+/**
+ * Free registry slots at the worker limit without losing work: only workers that already
+ * settled, and only when their worktree has nothing uncommitted.
+ */
+export async function reapSettledWorkers(): Promise<ReapReport> {
+	const report: ReapReport = { reaped: [], kept: [] };
+	for (const worker of Array.from(workers.values())) {
+		if (worker.state === "working" || worker.state === "starting") continue;
+		const check = await checkWorktree(worker.repo, worker.worktree);
+		if (!check.removable) {
+			report.kept.push({ name: worker.name, reason: check.reason });
+			continue;
+		}
+		await stopWorker(worker);
+		report.reaped.push(worker.name);
+	}
+	return report;
 }
 
 export interface WaitResult {
