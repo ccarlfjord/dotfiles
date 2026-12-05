@@ -83,7 +83,7 @@ Promotion is scored on delivered, measurable impact inside the review window. In
 - No initiative without four answers: which business metric, the baseline, the landing date, who adopts it.
 - Landed beats planned. A slipped date means it does not count; a second silent slip is a pattern.
 - Volume is context, never the argument.
-- Load the `promotion-leverage` skill when planning, reprioritising, scoping new work, or writing check-ins and reviews. Target and criteria: vault note "2027 Promotion Case - Senior I to Senior II".
+- Target and criteria: vault note "2027 Promotion Case - Senior I to Senior II".
 
 ## Scope discipline
 
