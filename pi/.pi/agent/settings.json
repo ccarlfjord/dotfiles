@@ -11,6 +11,7 @@
     "extensions/pretty-footer.ts"
   ],
   "skills": [
-    "~/.agents/local-skills"
+    "~/.agents/local-skills",
+    "~/src/voi/skills"
   ]
 }
