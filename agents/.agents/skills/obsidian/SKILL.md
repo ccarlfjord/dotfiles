@@ -59,8 +59,9 @@ targets whatever tab is active in the app, which is not predictable.
   does not expand `$` or backticks. Obsidian's main process JSON.parses each
   4 KB IPC read chunk as one message, so a request past that is dropped: the
   CLI still exits 0 with no output and the app shows a JS-error dialog. The pi
-  tool chunks large `content=` for you; raw CLI calls need the file handoff
-  described under `eval`.
+  tool stages large `content=` and applies it in one app-side write, so it is
+  never half-written; raw CLI calls need the file handoff described under
+  `eval`.
 - Frontmatter: `property:set path=... name=status value=active`, not hand edits.
 - `move`/`rename` rewrite wikilinks across the vault; `delete` goes to trash
   unless `permanent`.
