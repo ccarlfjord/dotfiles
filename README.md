@@ -18,8 +18,10 @@ directory is a "package" whose contents mirror paths under `$HOME`:
 
 `~/.agents/skills` is stowed from `agents/.agents/skills` and holds only portable
 skills. Company-specific skills (Voi, incident.io, Jira) are not in this repo:
-they live in `~/.agents/local-skills`, which pi loads through the `skills` entry
-in `pi/.pi/agent/settings.json`.
+pi loads them from the extra paths in the `skills` entry of
+`pi/.pi/agent/settings.json`, currently `~/.agents/local-skills` and a clone of
+the work skills repo at `~/src/voi/skills`. Skill discovery recurses, so a repo
+holding several skills only needs its root listed.
 
 Create `~/.agents/local-skills` before stowing `agents`, otherwise stow folds
 `~/.agents` into a single symlink into the repo and the local skills have to go
