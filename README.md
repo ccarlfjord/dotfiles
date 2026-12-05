@@ -12,16 +12,16 @@ directory is a "package" whose contents mirror paths under `$HOME`:
 | `config/` | `~/.config/*` (alacritty, kitty, nvim, sway, waybar, ...) | |
 | `pi/`   | `~/.pi/agent/*` (settings, keybindings, models, mcp.json, extensions, themes) | secrets stay out, see below |
 | `claude/` | `~/.claude/CLAUDE.md` | rest of `~/.claude` is machine-local |
-| `agents/` | `~/.agents/skills/*` | portable skills only, see below |
+| `agents/` | `~/.agents/skills/*` | skills written here only, see below |
 
 ## Skills
 
-`~/.agents/skills` is stowed from `agents/.agents/skills` and holds only portable
-skills. Company-specific skills (Voi, incident.io, Jira) are not in this repo:
-pi loads them from the extra paths in the `skills` entry of
+`~/.agents/skills` is stowed from `agents/.agents/skills` and holds only the
+skills written here. Downloaded skills, or ones tied to one employer, live
+outside the repo: pi loads them from the extra paths in the `skills` entry of
 `pi/.pi/agent/settings.json`, currently `~/.agents/local-skills` and a clone of
-the work skills repo at `~/src/voi/skills`. Skill discovery recurses, so a repo
-holding several skills only needs its root listed.
+the work skills repo at `~/src/voi/skills`. Discovery recurses, so a repo holding
+several skills only needs its root listed.
 
 Create `~/.agents/local-skills` before stowing `agents`, otherwise stow folds
 `~/.agents` into a single symlink into the repo and the local skills have to go
@@ -60,4 +60,4 @@ instead of folding `~/.pi` into a symlink) and then stows all packages.
   ```
 
 - `~/.pi/agent/sessions/` — session logs, machine-local
-- `~/.agents/local-skills/` — company-specific skills, machine-local
+- `~/.agents/local-skills/` — skills that stay machine-local
