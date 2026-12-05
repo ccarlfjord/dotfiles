@@ -7,6 +7,9 @@ node_modules/
 # stray unix socket at repo root
 dotfiles
 
+# machine-local skills; when stow folds ~/.agents into the repo they land here
+agents/.agents/local-skills/
+
 # per-branch checkouts created by `git worktree add`
 .worktrees/
 
