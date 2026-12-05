@@ -162,17 +162,42 @@ async function appTempDir(vault: string | undefined) {
 	return tempDir;
 }
 
+/** Stage a file where the app can read it: payloads too big for the IPC frame
+ * travel as a path, not as an argument. */
+async function stageAppFile(vault: string | undefined, ext: string, data: string) {
+	const dir = await appTempDir(vault);
+	const name = `pi-obsidian-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+	// Write through whichever view of the app's temp dir this host can reach.
+	const localPath = process.platform === "win32" ? `${dir.win}/${name}` : `${dir.wsl}/${name}`;
+	await writeFile(localPath, data, "utf8");
+	return { localPath, appPath: `${dir.win}/${name}` };
+}
+
+/** eval prefixes its result with `=> `; unwrap that and any JSON quoting. */
+function evalResult(out: string): string {
+	const text = out.trim().replace(/^=>\s*/, "");
+	if (text.startsWith('"')) {
+		try {
+			return JSON.parse(text) as string;
+		} catch {
+			// Not a quoted string after all; use it as printed.
+		}
+	}
+	return text;
+}
+
+/** The CLI expands `\n` and `\t` itself (and nothing else), so a payload that
+ * skips it has to expand the same way to keep callers' escapes working. */
+function expandEscapes(text: string): string {
+	return text.replace(/\\n/g, "\n").replace(/\\t/g, "\t");
+}
+
 /** Large code goes to disk and gets read back by a one-line eval, because the
  * code itself cannot cross the IPC frame. */
 async function runEval(vault: string | undefined, code: string): Promise<string> {
 	if (requestSize(vault, "eval", [`code=${code}`]) <= IPC_BUDGET) return runCli(vault, "eval", [`code=${code}`]);
 
-	const dir = await appTempDir(vault);
-	const name = `pi-obsidian-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}.js`;
-	// Write through whichever view of the app's temp dir this host can reach.
-	const localPath = process.platform === "win32" ? `${dir.win}/${name}` : `${dir.wsl}/${name}`;
-	const appPath = `${dir.win}/${name}`;
-	await writeFile(localPath, code, "utf8");
+	const { localPath, appPath } = await stageAppFile(vault, "js", code);
 	const loader = `(async()=>{const c=require("fs").readFileSync(${JSON.stringify(appPath)},"utf8");return await eval(c)})()`;
 	try {
 		return await runCli(vault, "eval", [`code=${loader}`]);
@@ -181,8 +206,133 @@ async function runEval(vault: string | undefined, code: string): Promise<string>
 	}
 }
 
-/** Replays one oversized content payload as several CLI calls, so the write
- * keeps the CLI's own semantics (separator handling, unique create names). */
+/** App-side write for a payload that cannot fit one IPC frame: stage the body
+ * as a file, then apply it in a single app call so a dropped frame cannot leave
+ * the note as several stacked copies. */
+function atomicWriteCode(payloadPath: string): string {
+	return `(async () => {
+  const p = JSON.parse(require("fs").readFileSync(${JSON.stringify(payloadPath)}, "utf8"));
+  const vault = app.vault;
+  const at = (path) => vault.getAbstractFileByPath(path);
+  const resolve = (path) => {
+    const direct = at(path);
+    if (direct) return direct;
+    if (!path.endsWith(".md")) {
+      const md = at(path + ".md");
+      if (md) return md;
+    }
+    return p.link ? app.metadataCache.getFirstLinkpathDest(path, "") : null;
+  };
+  const readBack = async (file, body) => {
+    const read = await vault.read(file);
+    if (read.replace(/\\r/g, "") !== body.replace(/\\r/g, "")) {
+      throw new Error("write did not land: " + file.path + " reads back " + read.length + " of " + body.length + " chars");
+    }
+  };
+  if (p.op === "create") {
+    let target = p.path.endsWith(".md") ? p.path : p.path + ".md";
+    let file = at(target);
+    if (file && !p.overwrite) {
+      const dot = target.lastIndexOf(".");
+      const stem = dot > target.lastIndexOf("/") ? target.slice(0, dot) : target;
+      const ext = dot > target.lastIndexOf("/") ? target.slice(dot) : "";
+      let n = 1;
+      while (at(stem + " " + n + ext)) n++;
+      target = stem + " " + n + ext;
+      file = null;
+    }
+    const parts = target.split("/");
+    parts.pop();
+    let dir = "";
+    for (const part of parts) {
+      dir = dir ? dir + "/" + part : part;
+      if (!at(dir)) await vault.createFolder(dir);
+    }
+    if (file) {
+      await vault.modify(file, p.content);
+      await readBack(file, p.content);
+      return "Overwrote: " + target;
+    }
+    const created = await vault.create(target, p.content);
+    await readBack(created, p.content);
+    return "Created: " + target;
+  }
+  const file = resolve(p.path);
+  if (!file) throw new Error("no note at " + p.path);
+  const old = await vault.read(file);
+  const body = p.inline
+    ? (p.prepend ? p.content + old : old + p.content)
+    : (p.prepend ? p.content + "\\n" + old : old + "\\n" + p.content);
+  await vault.modify(file, body);
+  await readBack(file, body);
+  return (p.prepend ? "Prepended to: " : "Appended to: ") + file.path;
+})()`;
+}
+
+function argValue(args: string[], key: string): string | undefined {
+	const prefix = `${key}=`;
+	return args.find((arg) => arg.startsWith(prefix))?.slice(prefix.length);
+}
+
+async function runAtomicContentOp(
+	vault: string | undefined,
+	op: string,
+	path: string,
+	content: string,
+	inline: boolean,
+	prepend: boolean,
+	overwrite: boolean,
+	link: boolean,
+): Promise<string> {
+	if (!path) throw new Error(`obsidian ${op}: no path or name given`);
+	const payload = JSON.stringify({ op, path, content: expandEscapes(content), inline, prepend, overwrite, link });
+	const { localPath, appPath } = await stageAppFile(vault, "json", payload);
+	try {
+		const out = await runEval(vault, atomicWriteCode(appPath));
+		assertApplied("eval", out);
+		return evalResult(out);
+	} finally {
+		await unlink(localPath).catch(() => {});
+	}
+}
+
+/** Last resort for a daily note that does not exist yet: the CLI creates it from
+ * the daily-notes template, which an app-side create would skip. */
+async function replayChunked(
+	vault: string | undefined,
+	op: string,
+	baseArgs: string[],
+	chunks: string[],
+	inline: boolean,
+): Promise<string> {
+	// A chunked write is not atomic; say so when one drops, since the note keeps
+	// whatever the earlier chunks already applied.
+	const write = async (targetOp: string, args: string[], index: number): Promise<string> => {
+		try {
+			const out = await runCli(vault, targetOp, args);
+			assertApplied(targetOp, out);
+			return out;
+		} catch (error) {
+			throw new Error(`${(error as Error).message}; chunk ${index + 1}/${chunks.length} failed, so the note is now partial`);
+		}
+	};
+
+	// The separator belongs against the existing body: the first append chunk and
+	// the last prepend chunk carry it, everything else is inline. Prepending has
+	// to run back to front for the chunks to read in order afterwards.
+	const isPrepend = op === "prepend" || op === "daily:prepend";
+	const order = isPrepend ? chunks.slice().reverse() : chunks;
+	let out = "";
+	for (const [index, chunk] of order.entries()) {
+		const args = [...baseArgs, `content=${chunk}`];
+		if (inline || index > 0) args.push("inline");
+		out = await write(op, args, index);
+	}
+	return out;
+}
+
+/** One oversized content payload becomes one app-side write, so it cannot end up
+ * applied in part. */
 async function runContentOp(
 	vault: string | undefined,
 	op: string,
@@ -205,43 +355,16 @@ async function runContentOp(
 		return out;
 	}
 
-	// A chunked write is not atomic; say so when one drops, since the note keeps
-	// whatever the earlier chunks already applied.
-	const write = async (targetOp: string, args: string[], index: number): Promise<string> => {
-		try {
-			const out = await runCli(vault, targetOp, args);
-			assertApplied(targetOp, out);
-			return out;
-		} catch (error) {
-			throw new Error(`${(error as Error).message}; chunk ${index + 1}/${chunks.length} failed, so the note is now partial`);
-		}
-	};
-
-	if (op === "create") {
-		const out = await write(op, [...baseArgs, `content=${chunks[0]}`], 0);
-		// A create that collides lands on a suffixed name, so follow the path the
-		// CLI reports rather than the one we asked for.
-		const created = /^(?:Created|Overwrote):\s*(.+)$/m.exec(out.trim())?.[1]?.trim();
-		if (!created) throw new Error(`obsidian create: no created path in ${JSON.stringify(out.trim())}`);
-		const rest = chunks.slice(1);
-		for (const [i, chunk] of rest.entries()) {
-			await write("append", [`path=${created}`, `content=${chunk}`, "inline"], i + 1);
-		}
-		return out;
+	const prepend = op === "prepend" || op === "daily:prepend";
+	const overwrite = baseArgs.includes("overwrite");
+	const file = argValue(baseArgs, "file");
+	let target = argValue(baseArgs, "path") ?? file ?? argValue(baseArgs, "name") ?? "";
+	if (op === "daily:append" || op === "daily:prepend") {
+		target = evalResult(await runCli(vault, "daily:path", [])).trim();
+		const exists = evalResult(await runCli(vault, "eval", [`code=!!app.vault.getAbstractFileByPath(${JSON.stringify(target)})`])).trim();
+		if (exists !== "true") return replayChunked(vault, op, baseArgs, chunks, inline);
 	}
-
-	// The separator belongs against the existing body: the first append chunk and
-	// the last prepend chunk carry it, everything else is inline. Prepending has
-	// to run back to front for the chunks to read in order afterwards.
-	const isPrepend = op === "prepend" || op === "daily:prepend";
-	const order = isPrepend ? chunks.slice().reverse() : chunks;
-	let out = "";
-	for (const [index, chunk] of order.entries()) {
-		const args = [...baseArgs, `content=${chunk}`];
-		if (inline || index > 0) args.push("inline");
-		out = await write(op, args, index);
-	}
-	return out;
+	return runAtomicContentOp(vault, op, target, content, inline, prepend, overwrite, file !== undefined);
 }
 
 const obsidianTool = defineTool({
