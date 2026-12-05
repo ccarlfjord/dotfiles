@@ -128,3 +128,7 @@ NEVER run `terraform apply` (or any other destructive/state-changing command: `t
 ## Memory scope
 
 Before saving any memory, ask whether it should be global (`~/.claude/CLAUDE.md`, applies to every project — e.g. facts about the user's machine/OS, cross-project preferences) or project-scoped (the per-project memory/ folder — e.g. facts specific to one repo's codebase or workflow). Don't default to project-scoped just because that's where the current conversation happens to be; a fact about the user or their environment usually belongs globally.
+
+## Where skills live
+
+Skills you write for yourself go in the dotfiles repo (`agents/.agents/skills/`). Skills tied to one employer's tooling, or downloaded from elsewhere, do not: keep them in `~/.agents/local-skills` or a separate repo, added to the `skills` setting in `pi/.pi/agent/settings.json`.
