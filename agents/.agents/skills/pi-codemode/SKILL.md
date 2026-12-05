@@ -119,7 +119,10 @@ route - go straight to the restart.
 - Typecheck recipe (strict, against the real package types): symlink the global
   `node_modules` next to a temp dir, symlink the extension file into it, and point a
   tsconfig at it with `paths` mappings for `@earendil-works/pi-coding-agent` (→
-  `dist/index.d.ts`) and `typebox`. Newer tsc removed `baseUrl` and rejects
+  `dist/index.d.ts`), `@earendil-works/pi-ai` (→
+  `@earendil-works/pi-coding-agent/dist/core/extensions/pi-ai-extension-view.d.ts`,
+  the view that adds `Type`/`StringEnum` back; the package's own `dist/index.d.ts`
+  no longer exports them) and `typebox`. Newer tsc removed `baseUrl` and rejects
   non-relative `paths` - use `./node_modules/...` forms.
 - Changes to an extension do not hot-reload: they load on the next pi session start.
 
