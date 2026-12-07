@@ -15,3 +15,6 @@ agents/.agents/local-skills/
 
 # pi auto-refreshes this catalog; live copy stays in ~/.pi, never in git
 pi/.pi/agent/models-store.json
+
+# names internal hosts; the live copy stays in ~/.pi, never in git
+pi/.pi/agent/mcp.json
