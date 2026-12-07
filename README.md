@@ -12,7 +12,12 @@ directory is a "package" whose contents mirror paths under `$HOME`:
 | `config/` | `~/.config/*` (alacritty, kitty, nvim, sway, waybar, ...) | |
 | `pi/`   | `~/.pi/agent/*` (settings, keybindings, models, mcp.json, extensions, themes) | secrets stay out, see below |
 | `claude/` | `~/.claude/CLAUDE.md` | rest of `~/.claude` is machine-local |
-| `agents/` | `~/.agents/skills/*` | skills written here only, see below |
+| `agents/` | `~/.agents/skills/*`, `~/.agents/AGENTS.md` | skills written here only, see below; global instructions in one file |
+
+Global instructions live in one file, `agents/.agents/AGENTS.md`. Each tool
+points at it rather than holding a copy: `~/.pi/agent/AGENTS.md`, and
+`~/.claude/CLAUDE.md` because Claude Code has no user-level AGENTS.md (it only
+reads a project-level one).
 
 ## Skills
 
