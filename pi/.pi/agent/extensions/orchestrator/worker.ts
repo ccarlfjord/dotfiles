@@ -20,27 +20,36 @@ function initialPrompt(worker: Worker, task: string): string {
 		``,
 		`Task:`,
 		task,
+		`When the task names a file, read that file first: it is the handoff holding the full brief.`,
 		``,
 		`Commit on this branch when the work is done (one logical change per commit, no push).`,
 		`If you are blocked or need a decision, say exactly what you need in your final message and stop.`,
 	].join("\n");
 }
 
-export function spawnWorker(
-	name: string,
-	repo: string,
-	worktree: string,
-	branch: string,
-	tools: string,
-	model?: string,
-): Worker {
+/**
+ * MCP servers are only reachable through codemode and a plain `--tools` list replaces the whole
+ * selection, so a custom allowlist gets codemode unless `-codemode` opts out. pi rejects plain
+ * names mixed with `+name`/`-name` entries, hence `+codemode` for a delta-style list.
+ */
+export function workerArgs(name: string, tools: string, model?: string): string[] {
+	const listed = tools
+		.split(",")
+		.map((entry) => entry.trim())
+		.filter(Boolean);
+	const optsOut = listed.some((entry) => entry.startsWith("-codemode"));
+	const entries = listed.filter((entry) => !entry.startsWith("-codemode"));
+	const has = (tool: string): boolean => entries.some((entry) => entry.replace(/^\+/, "") === tool);
+	if (!optsOut && !has("codemode")) {
+		entries.push(entries.some((entry) => /^[+-]/.test(entry)) ? "+codemode" : "codemode");
+	}
 	const args = [
 		"--mode",
 		"rpc",
 		"--name",
 		name,
 		"--tools",
-		tools,
+		entries.join(","),
 		// Only the MCP stack loads, and MCP servers default to codemode exposure, so codemode has to
 		// come with it. Loading the manager's own extension instead would hand a worker worker_* tools.
 		"--no-extensions",
@@ -53,8 +62,18 @@ export function spawnWorker(
 	if (model) {
 		args.push("--model", model);
 	}
+	return args;
+}
 
-	const proc = spawn(PI_BIN, args, {
+export function spawnWorker(
+	name: string,
+	repo: string,
+	worktree: string,
+	branch: string,
+	tools: string,
+	model?: string,
+): Worker {
+	const proc = spawn(PI_BIN, workerArgs(name, tools, model), {
 		cwd: worktree,
 		env: { ...process.env, PI_WORKER: "1" },
 		stdio: ["pipe", "pipe", "pipe"],
