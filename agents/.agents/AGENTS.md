@@ -8,7 +8,7 @@ A session edits exactly one checkout: the directory pi was started in. Before an
 git -C <dir> rev-parse --show-toplevel   # must equal this session's root
 ```
 
-If it does not match, stop: do not adapt the change, copy it, or re-implement it here. Either spawn a worker rooted in that repo, or write a handoff (see Cross-repo below).
+If it does not match, stop: do not adapt the change, copy it, or re-implement it here. Hand it off instead (see Cross-repo below): write a handoff and spawn a worker rooted in that repo.
 
 - A request from me to change another repo means "delegate it there". It never lifts the boundary for that edit: "it's two lines", "the tree is dirty anyway", "I already have it open" and "just this once" are not exceptions.
 - Worktrees under a repo's `.worktrees/` belong to the session that created them. Another session's worktree is read-only from here, including rebase and conflict resolution: a conflict there is that session's work, not yours.
@@ -74,6 +74,8 @@ When drafting a Slack message for me to send, write it as I would:
 
 ## Cross-repo and cross-session work requires a handoff
 
+A request to start, spawn, delegate to or "tell" an agent, worker or subagent is a handoff. The order is fixed: write the handoff file, then `worker_spawn` with its path as the task. An inline brief is the exception, for a throwaway task or when I hand you the brief to pass. Before spawning, check that the handoff path you are about to pass exists under `Handoffs/`; if it does not, write it first.
+
 One session per repo: changes land in the repo's own session, never across repos. A session may read other repos freely but must not change them: no file edits/creation/deletion, no git state changes (branch, stash, commit, checkout, rebase, worktree add/remove; the clean-checkout refresh below is the only exception), no generators or dependency installs.
 
 A session is rooted in the checkout it was started in, and a worktree is a session of its own, not an extension of the one that created it. So a worker spawned into a fresh worktree of another repo may edit there (that is the delegation mechanism, with a handoff); a script, a shell redirect, or a subagent pointed at some other checkout from this session does not create a boundary and is the same violation as editing it by hand.
@@ -82,7 +84,7 @@ Reading another repo's checkout: check its checked-out branch and `git status` f
 
 When work turns out to belong in a session other than this one:
 - Do not absorb it here through copies, shims, or duplicate logic.
-- Complete this repo's share, if any, then write a self-contained handoff to `<obsidian-vault>/Handoffs/<target-repo>-<slug>-<YYYYMMDD>.md` covering: goal, why it belongs there, files/symbols with absolute paths, relevant branches/SHAs, findings so far, suggested approach, verification steps. The slug is 2-4 lowercase-hyphenated words naming the feature (source it from the goal; never vague filler like `fix`/`update`). The vault is at `~/src/voi/obsidian-voi`; the `Handoffs/` folder keeps them out of `Notes/` while staying searchable/linkable in Obsidian. Plain files, no frontmatter or special formatting required. If no Obsidian vault exists at that path (or it's not a vault), fall back to `~/handoffs/<target-repo>-<slug>-<YYYYMMDD>.md` (create the dir).
+- Complete this repo's share, if any, then write a self-contained handoff to `<obsidian-vault>/Handoffs/<target-repo>-<slug>-<YYYYMMDD>.md` covering: goal, why it belongs there, files/symbols with absolute paths, relevant branches/SHAs, findings so far, suggested approach, verification steps, and what the worker can reach: its tools and the MCP servers it loads, and what it cannot do, such as schedule its own recurring checks. The slug is 2-4 lowercase-hyphenated words naming the feature (source it from the goal; never vague filler like `fix`/`update`). The vault is at `~/src/voi/obsidian-voi`; the `Handoffs/` folder keeps them out of `Notes/` while staying searchable/linkable in Obsidian. Plain files, no frontmatter or special formatting required. If no Obsidian vault exists at that path (or it's not a vault), fall back to `~/handoffs/<target-repo>-<slug>-<YYYYMMDD>.md` (create the dir).
 - Report the handoff path and a one-line summary so I can start the receiving session in its own tmux window. A session told to pick up a handoff reads the reported path, or the newest `Handoffs/<its-repo>-*.md` (vault `Handoffs/` if present, else `~/handoffs/`) when only the repo name is known. The handoff is an internal note to the next session and to me: never point a PR, ticket, or Slack thread at it, and never paste its path there.
 - Same repo, different session (a worktree, see Git worktrees): create the worktree and write the handoff under the same name, target `<repo>` and slug the worktree slug, so the `<repo>_<slug>` session finds the newest `Handoffs/<repo>-<slug>-*.md` without being told.
 - Do not link handoffs into `Board.md` or daily notes unless asked - handoffs are transient working state, not durable notes.

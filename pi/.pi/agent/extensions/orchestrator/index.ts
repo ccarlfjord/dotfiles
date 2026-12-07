@@ -5,9 +5,9 @@
  * over the RPC JSONL protocol. The manager spawns, steers, waits on and reports on
  * workers; it never proxies their transcripts into its own context.
  *
- * Workers get no extensions or MCP servers, a fixed builtin toolset and project
- * trust, with the worktree as the safety boundary. Dialogs a worker raises are
- * answered automatically because no human is attached to its stdin.
+ * Workers get the builtin tools and, through codemode, the MCP servers, but no
+ * extensions; project trust and the worktree are the safety boundary. Dialogs a worker
+ * raises are answered automatically because no human is attached to its stdin.
  *
  * Module map: state (registry + hooks) · protocol (RPC framing, event handling,
  * dialog auto-answer) · worker (spawn/start/digest/stop/wait) · delegate (spawn and
@@ -132,11 +132,11 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 	});
 
 	pi.registerCommand("delegate", {
-		description: "Spawn a worker with an explicit instruction: /delegate <slug>: <task>",
+		description: "Spawn a worker on a handoff: /delegate <slug>: <handoff path>",
 		handler: async (args, ctx) => {
 			const match = /^\s*(\S+?)\s*:\s*([\s\S]+)$/.exec(args);
 			if (!match) {
-				ctx.ui.notify("Usage: /delegate <slug>: <task>", "warning");
+				ctx.ui.notify("Usage: /delegate <slug>: <handoff path>", "warning");
 				return;
 			}
 			try {
@@ -180,23 +180,30 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 		description: [
 			"Create a git worktree and start a worker agent in it (separate `pi` process, its own session and context).",
 			"The worker runs on the model given via `model` (a pattern resolved against this session's available models; with no model it uses pi's default model).",
-			"It gets the builtin tools only, commits on its own branch and never pushes.",
+			"It gets the builtin tools and, through codemode, the MCP servers, but no extensions, so it cannot schedule its own checks;",
+			"it commits on its own branch and never pushes.",
+			"The task is the path of a handoff file under `Handoffs/`, written before the spawn.",
 			"Returns immediately; do not block on worker_wait right away - reply to the user or do other work first,",
 			"and only wait once the result is needed before anything else can proceed.",
 		].join(" "),
 		promptSnippet: "Start a worker agent (subworker) in its own git worktree",
 		promptGuidelines: [
 			"Use worker_spawn (or /delegate) when the user asks to delegate, hand work off, spawn a subworker, target another repo, or run work in parallel; otherwise do the work inline.",
+			"Write the handoff in `Handoffs/` first and pass its path as `task`.",
 			"After spawning, do not call worker_wait immediately: report the work is running and end the turn, or continue other work / spawn more workers.",
 		],
 		parameters: Type.Object({
 			slug: Type.String({ description: "Short name for the worker; also the branch name and worktree dir" }),
-			task: Type.String({ description: "The instruction, handoff text or plan the worker should carry out" }),
+			task: Type.String({
+				description: "Path of the handoff file the worker picks up (the default). An inline brief is fine for a throwaway task or one the user dictated.",
+			}),
 			repo: Type.Optional(Type.String({ description: "Repo path; defaults to the current directory" })),
 			base: Type.Optional(Type.String({ description: "Base ref for the new branch (default HEAD)" })),
 			branch: Type.Optional(Type.String({ description: "Branch name if it should differ from the slug" })),
 			tools: Type.Optional(
-				Type.String({ description: `Comma-separated tool allowlist for the worker (default "${DEFAULT_TOOLS}")` }),
+				Type.String({
+				description: `Comma-separated tool allowlist for the worker (default "${DEFAULT_TOOLS}"). MCP servers are reached through codemode, so codemode is always included unless the entry -codemode opts out.`,
+			}),
 			),
 			model: Type.Optional(
 				Type.String({
