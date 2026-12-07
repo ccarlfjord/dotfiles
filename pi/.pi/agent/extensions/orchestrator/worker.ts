@@ -41,9 +41,13 @@ export function spawnWorker(
 		name,
 		"--tools",
 		tools,
-		// Workers get no extensions or MCP servers: the toolset stays predictable and
-		// the manager's own tools cannot recurse into a grandchild worker.
+		// Only the MCP stack loads, and MCP servers default to codemode exposure, so codemode has to
+		// come with it. Loading the manager's own extension instead would hand a worker worker_* tools.
 		"--no-extensions",
+		"-e",
+		"builtin:mcp",
+		"-e",
+		"builtin:codemode",
 		"--approve",
 	];
 	if (model) {

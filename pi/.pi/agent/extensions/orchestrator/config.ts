@@ -2,7 +2,7 @@ import { homedir } from "node:os";
 import * as path from "node:path";
 
 export const MAX_WORKERS = 4;
-export const DEFAULT_TOOLS = "read,bash,edit,write,grep,find,ls";
+export const DEFAULT_TOOLS = "read,bash,edit,write,grep,find,ls,codemode";
 export const LOG_LIMIT = 400;
 export const TEXT_LIMIT = 8000;
 export const PI_BIN = process.env.PI_BIN ?? "pi";
