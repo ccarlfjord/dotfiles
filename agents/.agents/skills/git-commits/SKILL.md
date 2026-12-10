@@ -1,8 +1,8 @@
 ---
 name: git-commits
 description: >
-  House rules for committing, writing commit messages, and opening pull requests.
-  Use whenever you're about to commit, amend, push, or open or update a PR, when
+  House rules for committing, writing commit messages, and the pull request that may
+  follow. Use whenever you're about to commit, amend, push, or open or update a PR, when
   asked to write or improve a commit message or PR description, or when reviewing
   a commit or PR against house conventions.
 ---
@@ -22,12 +22,21 @@ description: >
   the foo shim" is wrong when the shim was born on this branch.
 - Re-read the diff the way a reviewer will see it against main before committing, and
   drop iteration debris that no longer earns its place.
+- Deleting and modifying existing code is heavily incentivised over adding new code.
+  Adding is the easy move and the one nobody dares remove later, so prefer a diff that
+  removes or reuses what is already there and replace old code rather than sitting new
+  code beside it. Deletions the change does not need are their own commit.
 - Conventional commits (`feat:`, `fix(scope):`, `chore:`, `docs:`) with an imperative
   subject under 72 chars. Body only per Commit messages below.
+- Leave Jira ticket IDs out of code comments unless the comment is a `TODO:`;
+  the PR description carries the ticket link instead.
 - Amend, rebase, fixup and squash are fine on this session's own unpushed commits, to
   leave a clean final state. Never rewrite a pushed commit, and never rewrite anyone
   else's.
-- After committing, tell the user the SHA and one line on what is in it.
+- After committing, tell the user the SHA and one line on what is in it. Committing
+  ends the agent's part: pushing and opening the PR wait for the user's explicit
+  go-ahead in the conversation, draft or not. Until then hand over the branch name with
+  the PR description ready for them to open.
 
 ## Commit messages
 
