@@ -293,6 +293,7 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 		promptSnippet: "Block until a worker finishes, then return its digest",
 		promptGuidelines: [
 			"Use worker_wait rather than repeated worker_status calls or sleeping to wait for a worker to finish.",
+			"A worker_wait that returns settled is a hand-back, not a cleanup: report the digest, then leave the worker and its worktree in place until the user replies.",
 			"Do not block right after worker_spawn; keep working or end the turn and wait only when the result is needed. Never restate timeout_s=600 (the default).",
 		],
 		parameters: Type.Object({
@@ -357,10 +358,15 @@ export default function orchestratorExtension(pi: ExtensionAPI) {
 		label: "Stop worker",
 		description: [
 			"Abort and stop a worker. Its branch and commits stay.",
+			"This is the user's call once they have seen the result, or a way to abort a stuck run, not the step that ends a finished one.",
 			"The worktree is removed when it has no uncommitted changes (it is kept, with the reason, when it does);",
 			"remove_worktree=true forces removal and discards those changes, false keeps the worktree.",
 		].join(" "),
 		promptSnippet: "Abort and stop a worker",
+		promptGuidelines: [
+			"Call worker_stop only once the user has read what the worker produced and said there is nothing more, or to abort a run that cannot finish; a worker reporting done is never a reason to stop it.",
+			"Keep a finished worker, its branch and its worktree in place while the user reviews, and pass remove_worktree=false when unsure whether they still need the checkout.",
+		],
 		parameters: Type.Object({
 			name: Type.String({ description: "Worker name" }),
 			remove_worktree: Type.Optional(

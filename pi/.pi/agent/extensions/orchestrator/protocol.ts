@@ -195,7 +195,8 @@ export function handleRecord(worker: Worker, record: Record<string, unknown>): v
 			}
 			notifyManager(
 				`worker ${worker.name} settled: ${worker.turns} turns, $${worker.cost.toFixed(3)}, ${elapsed(worker.startedAt)}. ` +
-					`Last: ${oneLine(worker.lastText || "(no text)", 200)}`,
+					`Last: ${oneLine(worker.lastText || "(no text)", 200)}. ` +
+					"Kept until the user says the work is done; do not stop it or remove its worktree now.",
 			);
 			return;
 		default:
