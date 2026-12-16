@@ -1,7 +1,7 @@
 {
-  "lastChangelogVersion": "1.6.1",
+  "lastChangelogVersion": "1.10.0",
   "defaultProvider": "baseten",
-  "defaultModel": "zai-org/GLM-5.3-Flash",
+  "defaultModel": "deepseek-ai/DeepSeek-V4.1-Flash-1214",
   "hideThinkingBlock": true,
   "markdown": {
     "codeBlockIndent": ""
@@ -13,5 +13,6 @@
   "skills": [
     "~/.agents/local-skills",
     "~/src/voi/skills"
-  ]
+  ],
+  "outputPad": 0
 }
