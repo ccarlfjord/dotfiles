@@ -2,7 +2,7 @@
 
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import * as path from "node:path";
-import { PI_BIN, TRANSCRIPT_DIR } from "./config.ts";
+import { AUTH_EXTENSIONS, PI_BIN, TRANSCRIPT_DIR } from "./config.ts";
 import { elapsed, fmtState, tail } from "./format.ts";
 import { addLog } from "./log.ts";
 import { handleRecord, readLines, request, send, settleWaiters } from "./protocol.ts";
@@ -57,6 +57,7 @@ export function workerArgs(name: string, tools: string, model?: string): string[
 		"builtin:mcp",
 		"-e",
 		"builtin:codemode",
+		...AUTH_EXTENSIONS.flatMap((extension) => ["-e", extension]),
 		"--approve",
 	];
 	if (model) {

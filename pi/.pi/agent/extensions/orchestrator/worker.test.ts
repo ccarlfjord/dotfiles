@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import * as path from "node:path";
 import { promisify } from "node:util";
 import { afterEach, describe, expect, it } from "vitest";
-import { DEFAULT_TOOLS } from "./config.ts";
+import { AUTH_EXTENSIONS, DEFAULT_TOOLS } from "./config.ts";
 import { workers, type Worker, type WorkerState } from "./state.ts";
 import { reapSettledWorkers, workerArgs } from "./worker.ts";
 import { createWorktree } from "./worktree.ts";
@@ -103,6 +103,7 @@ describe("workerArgs", () => {
 			"builtin:mcp",
 			"-e",
 			"builtin:codemode",
+			...AUTH_EXTENSIONS.flatMap((extension) => ["-e", extension]),
 			"--approve",
 		]);
 		expect(args).not.toContain("--model");
