@@ -8,6 +8,13 @@
   "markdown": {
     "codeBlockIndent": ""
   },
+  "extensions": [
+    "extensions/pretty-footer.ts"
+  ],
+  "skills": [
+    "~/.agents/local-skills"
+  ],
+  "outputPad": 0,
   "enabledModels": [
     "openrouter/~google/gemini-flash-latest",
     "openrouter/~z-ai/glm-flash-latest",
