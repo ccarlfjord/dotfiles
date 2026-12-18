@@ -4,6 +4,10 @@ vim.keymap.set('v', '>', '>gv')
 vim.keymap.set('n', '<Space>', '<Nop>', { silent = true, remap = false })
 vim.keymap.set('n', '<C-Space>', '<Nop>', { silent = true, remap = false })
 vim.keymap.set("i", "<C-c>", "<Esc>")
+-- These arrive as the CSI 9;5u/9;6u sequences kitty.conf sends; nvim treats
+-- <C-Tab> as a separate key, so <Tab> keeps its jumplist meaning.
+vim.keymap.set("n", "<C-Tab>", "<Cmd>tabnext<CR>", { silent = true })
+vim.keymap.set("n", "<C-S-Tab>", "<Cmd>tabprevious<CR>", { silent = true })
 vim.keymap.set("n", "<leader>s", function()
 	vim.lsp.buf.format()
 	vim.lsp.buf.code_action({ context = { only = { "source.organizeImports" } }, apply = true })
