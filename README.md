@@ -5,13 +5,32 @@ directory is a "package" whose contents mirror paths under `$HOME`:
 
 | Package | Stows | Notes |
 |---------|-------|-------|
-| `zsh/`  | `~/.zshrc` | |
+| `zsh/`  | `~/.zshrc` | sources `~/.pi/env` for MCP tokens |
 | `tmux/` | `~/.tmux.conf` | |
 | `vim/`  | `~/.vimrc` | |
 | `dev/`  | `~/.gitconfig`, `~/.editorconfig` | |
 | `config/` | `~/.config/*` (alacritty, kitty, nvim, sway, waybar, ...) | |
-| `pi/`   | `~/.pi/agent/*` (settings, keybindings, models, mcp.json, extensions, themes) | secrets stay out, see below |
+| `pi/`   | `~/.pi/agent/*` (settings, keybindings, models, extensions, themes) | `mcp.json` is linked but not versioned |
 | `claude/` | `~/.claude/CLAUDE.md` | rest of `~/.claude` is machine-local |
+| `agents/` | `~/.agents/skills/*`, `~/.agents/AGENTS.md` | skills written here only, see below; global instructions in one file |
+
+Global instructions live in one file, `agents/.agents/AGENTS.md`. Each tool
+points at it rather than holding a copy: `~/.pi/agent/AGENTS.md`, and
+`~/.claude/CLAUDE.md` because Claude Code has no user-level AGENTS.md (it only
+reads a project-level one).
+
+## Skills
+
+`~/.agents/skills` is stowed from `agents/.agents/skills` and holds only the
+skills written here. Downloaded skills, or ones tied to one employer, live
+outside the repo: pi loads them from the extra paths in the `skills` entry of
+`pi/.pi/agent/settings.json`: `~/.agents/local-skills` for machine-local skills,
+and any clone of a separate skills repo added there. Discovery recurses, so a
+repo holding several skills only needs its root listed.
+
+Create `~/.agents/local-skills` before stowing `agents`, otherwise stow folds
+`~/.agents` into a single symlink into the repo and the local skills have to go
+inside it.
 
 Not stowed (see `.stow-local-ignore`):
 
@@ -43,4 +62,19 @@ instead of folding `~/.pi` into a symlink) and then stows all packages.
   pass insert pi/web-search/EXA_API_KEY
   ```
 
+- `~/.pi/agent/mcp.json` — MCP servers; names internal hosts and per-machine
+  credentials, so it is never versioned
+- `~/.pi/env` — exports `GITHUB_MCP_TOKEN`, `OBSIDIAN_MCP_TOKEN`;
+  referenced from `~/.pi/agent/mcp.json` as `${ENV_VAR}`.
+  Create it manually on a new machine:
+
+  ```sh
+  cat > ~/.pi/env <<'EOF'
+  export GITHUB_MCP_TOKEN="..."
+  export OBSIDIAN_MCP_TOKEN="..."
+  EOF
+  chmod 600 ~/.pi/env
+  ```
+
 - `~/.pi/agent/sessions/` — session logs, machine-local
+- `~/.agents/local-skills/` — skills that stay machine-local
