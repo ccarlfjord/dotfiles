@@ -1,0 +1,10 @@
+{
+  "$schema": "https://pi.dev/schemas/models.schema.json",
+  "providers": {
+    "openrouter": {
+      "compat": {
+        "supportsStrictMode": false
+      }
+    }
+  }
+}
