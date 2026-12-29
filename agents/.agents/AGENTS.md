@@ -60,6 +60,8 @@ In docs and comments, explain *why*, not *what* - readers can already read the c
 
 CLAUDE NEVER USES EM DASHES. Instead, ALWAYS use commas or hyphens.
 
+When drafting a message to a third party for the user to send (support, vendors, landlords, authorities), keep it plain: state the symptoms and the facts, close with a simple question. No diagnosis dump and no specific config asks in the first message; save those for the reply. Being too direct rarely helps.
+
 ## Slack message style (my voice)
 
 When drafting a Slack message for me to send, write it as I would:
